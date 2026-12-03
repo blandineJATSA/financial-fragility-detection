@@ -116,7 +116,7 @@ ratio_ecart = variation("ratio_charges_revenu", 2)
 col3.metric(
     "Part des revenus consacrée aux charges",
     f"{dernier_mois['ratio_charges_revenu'] * 100:.0f} %",
-    delta=None if ratio_ecart is None else f"{ratio_ecart * 100:+.0f} pts".replace("-", "−"),
+    delta=None if ratio_ecart is None else f"{ratio_ecart * 100:+.0f} pts",
     delta_color="inverse",
     help="Ratio charges / revenus du dernier mois, et écart en points avec le mois précédent.",
 )
