@@ -31,6 +31,17 @@ selected_client = st.selectbox("Sélectionner un client", client_ids)
 
 client_data = df[df["client_id"] == selected_client].sort_values("mois")
 dernier_mois = client_data.iloc[-1]
+mois_precedent = client_data.iloc[-2] if len(client_data) > 1 else None
+
+libelles_niveau = {
+    "faible": "Faible", "modere": "Modéré", "eleve": "Élevé", "critique": "Critique",
+}
+recommandations = {
+    "faible": "Situation stable, aucune action requise.",
+    "modere": "Quelques signaux à surveiller lors du prochain contact client.",
+    "eleve": "Signal de dégradation identifié — contact proactif recommandé.",
+    "critique": "Signal fort — accompagnement ou offre spécifique à envisager rapidement.",
+}
 
 niveau_couleurs = {
     "faible": "#1D9E75", "modere": "#C98A2D",
@@ -47,7 +58,7 @@ with col1:
                     padding: 1rem; border-radius: 8px;">
             <div style="color:{couleur}; font-size: 0.9rem;">Niveau de vigilance</div>
             <div style="color:{couleur}; font-size: 1.8rem; font-weight: bold;">
-                {dernier_mois['niveau_vigilance'].capitalize()}
+                {libelles_niveau.get(dernier_mois['niveau_vigilance'], '')}
             </div>
             <div style="color:{couleur}; font-size: 1.2rem;">
                 {str(round(dernier_mois['score_vigilance'], 1)).replace('.', ',')} / 100
@@ -58,10 +69,8 @@ with col1:
     )
 
 with col2:
-    st.info(
-        "Ce score est un signal de vigilance destiné à guider une analyse humaine. "
-        "Il ne constitue pas une décision automatisée."
-    )
+    st.markdown("**Recommandation**")
+    st.info(recommandations.get(dernier_mois["niveau_vigilance"], ""))
 
 st.divider()
 
@@ -79,18 +88,35 @@ fig.update_layout(
 )
 st.plotly_chart(fig, use_container_width=True)
 
+
+def variation(colonne, decimales=0):
+    """Écart avec le mois précédent (None s'il n'y a pas d'historique)."""
+    if mois_precedent is None:
+        return None
+    ecart = dernier_mois[colonne] - mois_precedent[colonne]
+    if pd.isna(ecart):
+        return None
+    return round(ecart, decimales) if decimales else int(ecart)
+
+
 col1, col2, col3 = st.columns(3)
-col1.metric("Incidents (dernier mois)", int(dernier_mois["nb_incidents_paiement"]))
-col2.metric("Découverts (dernier mois)", int(dernier_mois["nb_decouverts"]))
-col3.metric("Ratio charges/revenu", str(round(dernier_mois['ratio_charges_revenu'], 2)).replace('.', ','))
-
-st.divider()
-
-recommandations = {
-    "faible": "Situation stable, aucune action requise.",
-    "modere": "Quelques signaux à surveiller lors du prochain contact client.",
-    "eleve": "Signal de dégradation identifié — contact proactif recommandé.",
-    "critique": "Signal fort — accompagnement ou offre spécifique à envisager rapidement.",
-}
-st.subheader("Recommandation")
-st.write(recommandations.get(dernier_mois["niveau_vigilance"], ""))
+col1.metric(
+    "Incidents de paiement (dernier mois)",
+    int(dernier_mois["nb_incidents_paiement"]),
+    delta=variation("nb_incidents_paiement"), delta_color="inverse",
+    help="Variation par rapport au mois précédent.",
+)
+col2.metric(
+    "Découverts (dernier mois)",
+    int(dernier_mois["nb_decouverts"]),
+    delta=variation("nb_decouverts"), delta_color="inverse",
+    help="Variation par rapport au mois précédent.",
+)
+ratio_ecart = variation("ratio_charges_revenu", 2)
+col3.metric(
+    "Part des revenus consacrée aux charges",
+    f"{dernier_mois['ratio_charges_revenu'] * 100:.0f} %",
+    delta=None if ratio_ecart is None else f"{ratio_ecart * 100:+.0f} pts".replace("-", "−"),
+    delta_color="inverse",
+    help="Ratio charges / revenus du dernier mois, et écart en points avec le mois précédent.",
+)

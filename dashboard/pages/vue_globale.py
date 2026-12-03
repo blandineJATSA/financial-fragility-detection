@@ -18,21 +18,40 @@ def load_scores():
 
 
 st.title("Détection précoce de fragilité financière")
-st.caption("Données synthétiques — outil d'aide à l'analyse, pas une décision automatisée.")
 
 df = load_scores()
 
 nb_clients = df["client_id"].nunique()
-nb_signaux_ce_mois = df[df["mois"] == df["mois"].max()]["prediction"].sum()
-nb_incidents_legaux = df["fragile_legal"].sum()
-taux_couverture = df["target_reel"].mean() * 100
+dernier_mois = df["mois"].max()
+df_dernier = df[df["mois"] == dernier_mois]
+nb_signaux_ce_mois = df_dernier["prediction"].sum()
+nb_fragiles_legaux_ce_mois = df_dernier["fragile_legal"].sum()
+nb_fragiles_legaux_cumul = df["fragile_legal"].sum()
+part_cible = df["target_reel"].mean() * 100
+cumul_txt = f"{int(nb_fragiles_legaux_cumul):,}".replace(",", " ")
 
 
 col1, col2, col3, col4 = st.columns(4)
 col1.metric("Clients suivis", f"{nb_clients:,}".replace(",", " "))
-col2.metric("Signaux détectés (dernier mois)", f"{int(nb_signaux_ce_mois):,}".replace(",", " "))
-col3.metric("Mois-clients en fragilité légale", f"{int(nb_incidents_legaux):,}".replace(",", " "))
-col4.metric("Taux de couverture cible", f"{taux_couverture:.1f}%".replace(".", ","))
+col2.metric(
+    "Clients signalés par le modèle (dernier mois)",
+    f"{int(nb_signaux_ce_mois):,}".replace(",", " "),
+    help="Clients que le modèle repère comme susceptibles de devenir fragiles "
+         "dans les 3 mois, au dernier mois.",
+)
+col3.metric(
+    "Clients déjà en fragilité légale (dernier mois)",
+    f"{int(nb_fragiles_legaux_ce_mois):,}".replace(",", " "),
+    help="Clients qui remplissent déjà les critères légaux au dernier mois. "
+         f"Cumul sur tous les mois : {cumul_txt} "
+         "situations (un client compté une fois par mois concerné).",
+)
+col4.metric(
+    "Part de clients à risque à 3 mois (cible)",
+    f"{part_cible:.1f}%".replace(".", ","),
+    help="Part des lignes (client × mois, tous mois confondus) où le client "
+         "devient fragile dans les 3 mois suivants. Ce n'est pas le recall du modèle.",
+)
 
 st.divider()
 
@@ -42,24 +61,27 @@ with col_left:
     evolution = df.groupby("mois").agg(
         signaux_precoces=("prediction", "sum"),
         incidents_legaux=("fragile_legal", "sum"),
-    ).reset_index()
+    ).reset_index().rename(columns={
+        "signaux_precoces": "Signalés par le modèle",
+        "incidents_legaux": "Déjà en fragilité légale",
+    })
 
     fig1 = px.line(
-        evolution, x="mois", y=["signaux_precoces", "incidents_legaux"],
-        title="Signaux précoces détectés vs incidents réglementaires",
-        labels={"value": "Nombre de client-mois", "mois": "Mois", "variable": ""},
+        evolution, x="mois", y=["Signalés par le modèle", "Déjà en fragilité légale"],
+        title="Clients signalés par le modèle vs clients en fragilité légale, par mois",
+        labels={"value": "Nombre de clients", "mois": "Mois", "variable": ""},
     )
     st.plotly_chart(fig1, use_container_width=True)
 
 with col_right:
-    repartition = df["niveau_vigilance"].value_counts().reindex(
-        ["faible", "modere", "eleve", "critique"]
+    repartition = df_dernier["niveau_vigilance"].value_counts().reindex(
+        ["faible", "modere", "eleve", "critique"], fill_value=0
     ).reset_index()
     repartition.columns = ["niveau_vigilance", "count"]
 
     fig2 = px.bar(
         repartition, x="niveau_vigilance", y="count",
-        title="Répartition des clients par niveau de vigilance",
+        title=f"Répartition des clients par niveau de vigilance (mois {int(dernier_mois)})",
         labels={"niveau_vigilance": "Niveau", "count": "Nombre de clients"},
         color="niveau_vigilance",
         color_discrete_map={
