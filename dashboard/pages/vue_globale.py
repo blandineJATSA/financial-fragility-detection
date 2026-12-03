@@ -18,12 +18,6 @@ def load_scores():
 
 
 st.title("Détection précoce de fragilité financière")
-st.caption("Données synthétiques — outil d'aide à l'analyse, pas une décision automatisée.")
-st.caption(
-    "Lecture : une ligne de données = un client sur un mois. "
-    "Les indicateurs « dernier mois » portent sur le mois le plus récent ; "
-    "les courbes couvrent tous les mois."
-)
 
 df = load_scores()
 
