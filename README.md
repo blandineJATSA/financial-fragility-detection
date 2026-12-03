@@ -43,11 +43,19 @@ Ce projet utilise exclusivement des **données synthétiques**, générées pour
 
 ## Démonstration interactive
 
-Dashboard Streamlit à 2 pages : vue de portefeuille et profil client individuel avec explicabilité SHAP.
+Dashboard Streamlit à 2 pages : une vue de portefeuille et un profil client (niveau de vigilance, recommandation, évolution du solde et indicateurs du dernier mois).
 
 **Lien** : [financial-fragility-detection.streamlit.app](https://financial-fragility-detection.streamlit.app)
 
+**Vue globale** : clients suivis, clients signalés par le modèle, clients déjà en fragilité légale, part de clients à risque à 3 mois, évolution mensuelle et répartition par niveau de vigilance.
+
 ![Vue globale du dashboard](docs/assets/dashboard_vue_globale.png)
+
+**Profil client** : niveau de vigilance, recommandation pour le conseiller et évolution du solde.
+
+![Profil client du dashboard](docs/assets/dashboard_profil_client.png)
+
+*Une ligne de données = un client sur un mois. Données synthétiques ; le score est une aide à l'analyse, pas une décision automatisée.*
 
 ## Résultats
 
@@ -61,7 +69,7 @@ Trois approches comparées objectivement, avec validation temporelle stricte (tr
 
 **Signal le plus déterminant** (SHAP) : la fréquence de découverts sur les 3 derniers mois, suivie de la fréquence d'incidents de paiement et du ratio charges/revenus — le modèle s'appuie principalement sur le comportement récent du client, pas sur son profil socio-professionnel.
 
-Chaque score individuel est explicable (waterfall SHAP), directement affiché dans le dashboard pour justifier une alerte auprès d'un conseiller.
+L'explicabilité SHAP est produite dans l'analyse du modèle (notebook de modélisation et model card). Elle n'est pas encore affichée par client dans le dashboard : c'est une évolution prévue.
 
 ## Architecture et phases du projet
 
